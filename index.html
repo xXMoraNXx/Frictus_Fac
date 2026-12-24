@@ -118,6 +118,11 @@ details.more-fields .f{margin:10px 0 2px}
 .tk-meta{font-size:13px;color:var(--mu);margin:2px 0 8px}
 .tk-sub{font-size:12.5px;color:var(--mu);margin:2px 0 6px}
 .tk-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mu);margin-top:4px}
+.close-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;padding:2px 0;color:var(--tx);text-align:left;border-radius:10px}
+.close-head:hover{background:rgba(232,150,53,.08)}
+.close-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chev{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:1px solid var(--line);color:var(--or);transition:transform .2s ease}
+.chev.open{transform:rotate(180deg)}
 @media (max-width:760px){
   .desk-nav{display:none}
   main{padding:12px 12px 138px}
@@ -180,7 +185,8 @@ const ICONS={
   logout:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
   arrowDown:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
   smartphone:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>',
-  trash:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+  trash:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  chevronDown:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
 };
 const ic=name=>ICONS[name]||'';
 
@@ -791,16 +797,17 @@ function draw(){
         const isOpen=viewCloseId===c.id;
         const cd=cajaData(c.id);
         return `<div class="card" style="margin:8px 0">
-          <div class="row" style="border:none;padding:0">
-            <span><strong>Caja #${c.id}</strong> · ${E(c.fecha)}<br><small>Cerrada ${when(c.t)} por ${E(c.by)}</small></span>
-            <span><b>${c.n} ventas, ${M(c.total)}</b></span>
-          </div>
-          <div class="btn-row" style="margin-top:8px">
-            <button onclick="viewCloseId=${isOpen?'null':c.id};draw()">${isOpen?'Ocultar pedidos':'Ver pedidos'}</button>
-            <button onclick="descargarCajaCsv(${c.id})">${ic('download')}Descargar CSV</button>
-            <button onclick="copiarCajaCsv(${c.id})">Copiar CSV</button>
-          </div>
-          ${isOpen?`<div style="margin-top:8px">${cd.all.length?table(cd.all):'<p class="mu">Este cierre no tiene pedidos detallados vinculados.</p>'}</div>`:''}
+          <button type="button" class="close-head" aria-expanded="${isOpen}" aria-label="${isOpen?'Minimizar':'Desplegar'} ventas de Caja #${c.id}" onclick="viewCloseId=${isOpen?'null':c.id};draw()">
+            <span><strong>Caja #${c.id}</strong> · ${E(c.fecha)}<br><small>${when(c.t)} · ${E(c.by)}</small></span>
+            <span class="close-right"><b>${c.n} ventas · ${M(c.total)}</b><span class="chev${isOpen?' open':''}">${ic('chevronDown')}</span></span>
+          </button>
+          ${isOpen?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+            <div class="btn-row" style="margin-bottom:8px">
+              <button onclick="descargarCajaCsv(${c.id})">${ic('download')}Descargar CSV</button>
+              <button onclick="copiarCajaCsv(${c.id})">Copiar CSV</button>
+            </div>
+            ${cd.all.length?table(cd.all):'<p class="mu">Sin pedidos detallados vinculados.</p>'}
+          </div>`:''}
         </div>`;
       }).join('')||'<p class="mu">Sin cierres todavía.</p>'}
       <textarea id="bk" aria-label="Texto para copiar" rows="2" style="width:100%;margin-top:8px" placeholder="Aquí aparecerá el CSV si el navegador bloquea el portapapeles."></textarea>`;
