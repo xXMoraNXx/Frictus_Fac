@@ -1,0 +1,152 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Frictus Caja</title>
+<meta name="claude:search" content="Sistema de caja para el restaurante Frictus. Permite tomar órdenes, ver el historial, cerrar el día y editar el menú. Diseño oscuro de acero y fuego.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17110b;--card:#100b07;--line:#3d2a17;--tx:#fbf3e6;--mu:#cfc3b4;--or:#e89635;--gold:#f5c453}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 40%,#3a1708,transparent 60%) fixed,var(--bg);color:var(--tx);font:16px/1.45 Barlow,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:3px solid var(--or)}
+h1,h2,strong,.tot{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase}
+h1{margin:0 auto 0 0;font-size:32px}h2{font-size:22px;color:var(--or)}
+.cat{text-align:center;font-size:34px;color:var(--tx)}.cat::after{content:"";display:block;width:70px;height:5px;border-radius:3px;background:var(--or);margin:auto}
+main{padding:16px;max-width:1100px;margin:auto}
+button,input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:9px 14px;max-width:100%}
+button{cursor:pointer}button.go,button.on{background:var(--or);color:#17110b;border-color:var(--or);font-weight:700}
+:focus-visible{outline:3px solid var(--gold)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.items button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;border-left:5px solid var(--or)}
+strong{color:var(--gold);font-size:18px}.items b{background:var(--or);color:#17110b;border-radius:20px;padding:0 12px}
+.card{background:var(--card);border-radius:14px;padding:12px}
+.f{display:grid;gap:8px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px 0}
+.tot{font-size:34px;color:var(--gold)}small,.mu{color:var(--mu)}.x{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+#msg{color:var(--gold);min-height:22px}
+@media print{body{background:#fff;color:#000}header,main>:not(#tk){display:none}}
+</style></head><body><div id="app"></div>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),M=c=>'$'+(c/100).toFixed(2);
+const day=t=>{const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},when=t=>new Date(t).toLocaleString('es-EC');
+let cat='';const MENU=`Papas
+Salchipapa pequeña;175
+Salchipapa mediana;200
+Salchipapa grande;250
+Papi carne;200
+Papi huevo;150
+Mixtas;275;Porción de papas y dos a elección
+Picada tocino;350;Papas, tocino picado, queso cheddar derretido
+Papas Completa;325;Papas, carne, salchicha, huevo
+Papas Super completa;425;Papas, carne, salchicha, huevo y presa de pollo
+Mega Frictus;600;Papas, presa, carne, chorizo, salchicha, huevo, doble tocino, cebollas caramelizadas
+Hamburguesas
+Clásica;150;Carne 90 g, lechuga, tomate, salsas
+Cheese clásica;225;Carne, cheddar, lechuga, tomate, salsas
+Doble;300;Doble carne, lechuga, tomate, cebollas, salsas y papas
+Doble cheese;350;Doble carne, doble cheddar, lechuga, tomate, salsas y papas
+Tocino clásica;300;Carne, tocino, lechuga, tomate, cebollas caramelizadas, salsas y papas
+Tocino super cheese;450;Carne, tocino, cheddar derretido, lechuga, tomate, salsas y papas
+Hamburguesa Completa;375;Carne, salchicha, huevo, lechuga, tomate, pepinos dulces, salsas y papas
+Ultra Frictus;600;Doble carne, huevo, salchicha, cheddar, doble tocino, cebollas, pepinos, salsas y papas
+Pollo broaster (incluye papas)
+Broaster 1 presa;275
+Broaster 2 presas;425
+Broaster 3 presas;500
+Broaster 5 presas;700
+Broaster 7 presas;1000
+Broaster 9 presas;1300
+Broaster 12 presas;2000
+Alitas (incluyen papas)
+6 alitas;700;1 salsa
+12 alitas;1300;2 salsas
+18 alitas;1900;3 salsas
+Ejecutivos
+Ejecutivo 1;350;Presa broaster, arroz, menestra, ensalada, bebida
+Ejecutivo 2;350;Carne, huevo frito, arroz, menestra, ensalada, bebida
+Ejecutivo 3;350;Chuleta, arroz, menestra, ensalada, bebida
+Bebidas
+Gaseosa personal;0
+Gaseosa mediana;0
+Gaseosa de litro;0
+Té personal;0
+Té de litro;0
+Combos
+Combo personal;499;Clásica, presa, papas, ensalada de col, gaseosa
+Combo para compartir;950;2 clásicas, 2 presas, papas, col, 2 gaseosas
+Combo panas;1499;Doble, tocino clásica, 3 presas, papas grandes, col, 3 gaseosas
+Combo super panas;1999;2 clásicas, 2 cheese, 4 presas, 2 papas grandes, col, gaseosa de litro
+Complementos
+Porción de papas;150
+Huevo frito;50
+Presa de pollo;150
+Carne de hamburguesa;90
+Porción de tocino;100
+Salchicha pequeña;80
+Salchicha mediana;90
+Salchicha grande;150
+Porción de chorizo;100
+Porción de menestra;100
+Porción de arroz;100
+Porción de queso cheddar;100
+Porción de ensalada de col;150
+Porción de queso derretido;200`.split('\n').reduce((a,l)=>{if(!l.includes(';'))cat=l;else{const[name,p,desc='']=l.split(';');a.push({id:a.length+1,cat,name,price:+p,desc})}return a},[]);
+const seed={v:2,users:[],orders:[],closes:[],iva:15,menu:MENU};
+let db=seed,user=null,view='orden',cart={},msg='',tries=0,until=0,last=Date.now(),ticket=null,fecha=day(Date.now()),q='';
+try{db=JSON.parse(localStorage.frictus)||seed}catch(e){}
+if(db.v!==2){db.v=2;db.menu=MENU}
+const save=()=>{try{localStorage.frictus=JSON.stringify(db)}catch(e){msg='No se pudo guardar en este navegador.'}};
+async function hash(p,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function login(){const n=$('u').value.trim().toLowerCase(),p=$('p').value;
+if(Date.now()<until)return say('Demasiados intentos. Espera un minuto.');
+if(!db.users.length){if(!n||p.length<8||p!==$('p2').value)return say('Usa un usuario y dos claves iguales de 8 o más caracteres.');const salt=crypto.randomUUID();db.users.push({n,salt,h:await hash(p,salt),admin:true});save()}
+const u=db.users.find(x=>x.n===n);if(!u||u.h!==await hash(p,u.salt)){if(++tries>=5){until=Date.now()+6e4;tries=0}return say('Usuario o clave incorrectos.')}
+user=u;tries=0;last=Date.now();msg='';view='orden';draw()}
+const say=t=>{msg=t;if($('msg'))$('msg').textContent=t};
+const go=v=>{view=v;msg='';ticket=null;draw()};
+const out=()=>{user=null;cart={};ticket=null;msg='';draw()};
+const add=(id,n)=>{cart[id]=(cart[id]||0)+n;if(cart[id]<1)delete cart[id];keep();draw()};
+let cl={};const keep=()=>['nom','mail','tel','ced','pago','rec'].forEach(i=>{if($(i))cl[i]=$(i).value});
+const get=k=>db.menu.find(x=>x.id==k.split('|')[0]),label=k=>get(k).name+(k.includes('|')?' ('+k.split('|')[1]+')':'');
+const lines=()=>Object.entries(cart).map(([k,c])=>({name:label(k),price:get(k).price,qty:c}));
+const SALSAS=['BBQ','Honey mustard','Maracuyá','Piña','Búfalo'],MIX=['Carne y huevo','Salchicha y huevo','Carne y salchicha'];
+let opc=0;const need=m=>m.name==='Mixtas'?[1,MIX]:/alitas$/.test(m.name)?[parseInt(m.name)/6,SALSAS]:null;
+function pick(id){const m=get(''+id);if(!m.price)return say('Falta el precio de '+m.name+'. El administrador lo pone en “Menú”.');keep();if(need(m)){opc=id;draw();scrollTo(0,0)}else add(id,1)}
+function choose(){const k=opc+'|'+[...document.querySelectorAll('.op')].map(e=>e.value).join(', ');opc=0;add(k,1)}
+function chooser(){const m=get(''+opc),[n,l]=need(m);return`<div class="card f"><h2>${E(m.name)}: elige</h2>${Array.from({length:n},(_,i)=>`<select class="op" aria-label="Opción ${i+1}">${l.map(x=>`<option>${x}</option>`).join('')}</select>`).join('')}<button class="go" onclick="choose()">Agregar a la orden</button><button onclick="opc=0;draw()">Cancelar</button></div>`}
+const sum=l=>l.reduce((a,x)=>a+x.price*x.qty,0);
+function pay(){keep();const l=lines(),total=sum(l);
+if(!l.length)return say('Agrega al menos un producto.');
+if(!cl.nom?.trim())return say('Escribe el nombre del cliente o “Consumidor final”.');
+if(cl.mail&&!/^\S+@\S+\.\S+$/.test(cl.mail))return say('Revisa el correo.');
+if(cl.tel&&!/^\+?[\d ]{7,15}$/.test(cl.tel))return say('Revisa el número de teléfono.');
+const rec=cl.pago&&cl.pago!=='Efectivo'?total:Math.round((+cl.rec||0)*100)||total;
+if(rec<total)return say('El valor recibido no cubre el total.');
+const o={n:db.orders.length+1,t:Date.now(),nom:cl.nom.trim(),mail:cl.mail,tel:cl.tel,ced:cl.ced,pago:cl.pago||'Efectivo',lines:l,total,iva:db.iva,rec,by:user.n};
+db.orders.push(o);save();cart={};cl={};ticket=o;msg='Orden guardada.';draw()}
+const receipt=o=>{const base=Math.round(o.total/(1+o.iva/100));return`<div id="tk"><h2>Frictus, nota de venta #${o.n}</h2><p>${when(o.t)}<br>${E(o.nom)} ${E(o.ced)}<br>${E(o.mail)} ${E(o.tel)}</p>${o.lines.map(x=>`<div class="row"><span>${x.qty} × ${E(x.name)}</span><span>${M(x.qty*x.price)}</span></div>`).join('')}<p>Subtotal ${M(base)}, IVA ${o.iva}% ${M(o.total-base)}</p><p class="tot">Total ${M(o.total)}</p><p>${o.pago}. Recibido ${M(o.rec)}, cambio ${M(o.rec-o.total)}</p>${o.void?`<p>ANULADA: ${E(o.void)}</p>`:''}${/claude/.test(location.hostname)?'':'<button onclick="print()">Imprimir</button>'}</div>`};
+const table=list=>list.length?`<div class="x"><table><tr><th>N.º y fecha<th>Cliente<th>Pedido<th>Total<th></tr>${list.map(o=>`<tr><td>#${o.n}<br><small>${when(o.t)}</small><td>${E(o.nom)}<br><small>${E(o.mail)} ${E(o.tel)}</small><td>${o.lines.map(x=>x.qty+' × '+E(x.name)).join('<br>')}<td>${M(o.total)}<br><small>${o.void?'Anulada':o.pago}</small><td><button onclick="ticket=db.orders[${o.n-1}];draw()">Ver</button> ${o.void?'':`<button onclick="anular(${o.n})">Anular</button>`}</tr>`).join('')}</table></div>`:'<p class="mu">No hay órdenes para mostrar.</p>';
+let pend=0;function anular(n){pend=n;draw();$('why').focus()}
+function doVoid(){const r=$('why').value.trim();if(!r)return say('Escribe el motivo.');db.orders[pend-1].void=r+' ('+user.n+', '+when(Date.now())+')';pend=0;save();draw()}
+function dayData(){const all=db.orders.filter(o=>day(o.t)===fecha),ok=all.filter(o=>!o.void),p={},pg={};ok.forEach(o=>{pg[o.pago]=(pg[o.pago]||0)+o.total;o.lines.forEach(x=>{p[x.name]??=[0,0];p[x.name][0]+=x.qty;p[x.name][1]+=x.qty*x.price})});return{all,ok,p,pg,total:ok.reduce((a,o)=>a+o.total,0)}}
+function cerrar(){const d=dayData();if(!d.all.length)return say('No hay ventas que cerrar en esa fecha.');db.closes.push({fecha,t:Date.now(),total:d.total,n:d.ok.length,by:user.n});save();say('Cierre guardado.');draw()}
+async function copy(t){try{await navigator.clipboard.writeText(t);say('Copiado.')}catch(e){$('bk').value=t;say('Copia el texto del cuadro.')}}
+const csv=()=>'numero,fecha,cliente,correo,telefono,pedido,pago,total,estado\n'+dayData().all.map(o=>[o.n,when(o.t),o.nom,o.mail,o.tel,o.lines.map(x=>x.qty+' x '+x.name).join('; '),o.pago,(o.total/100).toFixed(2),o.void?'anulada':'ok'].map(v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join()).join('\n');
+function item(){const name=$('mn').value.trim(),cat=$('mc').value.trim()||'Otros',price=Math.round(+$('mp').value*100);if(!name||!(price>0))return say('Escribe nombre y precio.');db.menu.push({id:Math.max(0,...db.menu.map(x=>x.id))+1,cat,name,price});save();draw()}
+function price(id,v){const c=Math.round(+v*100);if(c>0){db.menu.find(x=>x.id===id).price=c;save()}draw()}
+function del(id){db.menu=db.menu.filter(x=>x.id!==id);Object.keys(cart).forEach(k=>{if(k.split('|')[0]==id)delete cart[k]});opc=0;save();draw()}
+async function addUser(){const n=$('nu').value.trim().toLowerCase(),p=$('np').value;if(!n||p.length<8||db.users.some(x=>x.n===n))return say('Usuario nuevo y clave de 8 o más caracteres.');const salt=crypto.randomUUID();db.users.push({n,salt,h:await hash(p,salt)});save();say('Cajero creado.')}
+function restore(){try{const d=JSON.parse($('bk').value);if(!d.users?.length||!Array.isArray(d.orders)||!Array.isArray(d.menu))throw 0;db=d;save();out()}catch(e){say('El respaldo no es válido.')}}
+const field=(i,l,t='text')=>`<input id="${i}" type="${t}" placeholder="${l}" aria-label="${l}" value="${E(cl[i])}">`;
+function draw(){const a=$('app');
+if(!user){const first=!db.users.length;a.innerHTML=`<header><h1>FRICTUS</h1></header><main style="max-width:380px"><h2>${first?'Crea la cuenta de administrador':'Ingresa a la caja'}</h2><div class="f">${field('u','Usuario')}<input id="p" type="password" placeholder="Clave" aria-label="Clave">${first?'<input id="p2" type="password" placeholder="Repite la clave" aria-label="Repite la clave">':''}<button class="go" onclick="login()">Ingresar</button></div><p id="msg" role="alert">${msg}</p></main>`;return}
+const tabs=[['orden','Nueva orden'],['hist','Historial'],['cierre','Cierre de día'],...(user.admin?[['menu','Menú'],['aj','Ajustes']]:[])];let h='';
+if(view==='orden'){const cats=[...new Set(db.menu.map(x=>x.cat))],l=lines();h=`${opc?chooser():''}<div class="cols"><section>${cats.map(c=>`<h2 class="cat">${E(c)}</h2><div class="items">${db.menu.filter(x=>x.cat===c).map(x=>`<button onclick="pick(${x.id})"><strong>${E(x.name)}</strong><b>${x.price?M(x.price):'Sin precio'}</b><small>${E(x.desc)}</small></button>`).join('')}</div>`).join('')}</section><section><h2>Orden actual</h2>${Object.entries(cart).map(([k,c])=>`<div class="row"><span>${c} × ${E(label(k))}</span><span>${M(c*get(k).price)} <button aria-label="Quitar uno" onclick="add('${k}',-1)">−</button> <button aria-label="Agregar uno" onclick="add('${k}',1)">+</button></span></div>`).join('')||'<p class="mu">Toca un producto para agregarlo.</p>'}<p class="tot">Total ${M(sum(l))}</p><div class="f">${field('nom','Nombre del cliente')}${field('mail','Correo','email')}${field('tel','Número de teléfono','tel')}${field('ced','Cédula o RUC (opcional)')}<select id="pago" aria-label="Forma de pago">${['Efectivo','Transferencia','Tarjeta'].map(p=>`<option ${cl.pago===p?'selected':''}>${p}</option>`).join('')}</select>${field('rec','Efectivo recibido (opcional)','number')}<button class="go" onclick="pay()">Cobrar y guardar</button></div></section></div>`}
+if(view==='hist')h=`<h2>Historial de órdenes</h2><input id="q" placeholder="Buscar nombre, correo o número" value="${E(q)}" onchange="q=this.value;draw()">${table(db.orders.filter(o=>(o.nom+' '+o.mail+' '+o.tel+' '+o.n).toLowerCase().includes(q.toLowerCase())).reverse())}`;
+if(view==='cierre'){const d=dayData();h=`<h2>Cierre de día</h2><input type="date" value="${fecha}" onchange="fecha=this.value;draw()"><p class="tot">${M(d.total)}</p><p>${d.ok.length} ventas, ${d.all.length-d.ok.length} anuladas</p>${Object.entries(d.pg).map(([k,v])=>`<div class="row"><span>${k}</span><b>${M(v)}</b></div>`).join('')}<h2>Productos vendidos</h2>${Object.entries(d.p).map(([k,v])=>`<div class="row"><span>${v[0]} × ${E(k)}</span><span>${M(v[1])}</span></div>`).join('')}<h2>Detalle</h2>${table(d.all)}<p><button class="go" onclick="cerrar()">Guardar cierre</button> <button onclick="copy(csv())">Copiar para Excel (CSV)</button></p><textarea id="bk" aria-label="Texto para copiar" rows="2" style="width:100%"></textarea><h2>Cierres guardados</h2>${db.closes.slice().reverse().map(c=>`<div class="row"><span>${c.fecha}, cerrado ${when(c.t)} por ${E(c.by)}</span><b>${c.n} ventas, ${M(c.total)}</b></div>`).join('')}`}
+if(view==='menu')h=`<h2>Menú</h2>${db.menu.map(x=>`<div class="row"><span>${E(x.cat)}: ${E(x.name)}</span><span><input type="number" step="0.05" style="width:90px" aria-label="Precio" value="${(x.price/100).toFixed(2)}" onchange="price(${x.id},this.value)"> <button onclick="del(${x.id})">Quitar</button></span></div>`).join('')}<div class="f">${field('mn','Producto')}${field('mc','Categoría')}${field('mp','Precio','number')}<button class="go" onclick="item()">Agregar producto</button></div>`;
+if(view==='aj')h=`<h2>Ajustes</h2><label>IVA incluido en precios (%) <input type="number" value="${db.iva}" onchange="db.iva=Math.max(0,+this.value);save()"></label><h2>Crear cajero</h2><div class="f">${field('nu','Usuario')}<input id="np" type="password" placeholder="Clave" aria-label="Clave del cajero"><button onclick="addUser()">Crear cajero</button></div><h2>Respaldo</h2><textarea id="bk" rows="5" style="width:100%" aria-label="Respaldo"></textarea><p><button onclick="copy(JSON.stringify(db))">Copiar respaldo</button> <button onclick="restore()">Restaurar lo pegado</button></p>`;
+a.innerHTML=`<header><h1>FRICTUS</h1>${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}<button onclick="out()">Salir</button></header><main><p id="msg" role="status">${msg}</p>${pend?`<div class="f"><input id="why" placeholder="Motivo para anular la orden #${pend}"><button class="go" onclick="doVoid()">Anular orden</button><button onclick="pend=0;draw()">Conservar orden</button></div>`:''}${ticket?receipt(ticket):''}${h}</main>`}
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!user)login()});
+['click','keydown'].forEach(v=>addEventListener(v,()=>last=Date.now(),true));
+setInterval(()=>{if(user&&Date.now()-last>9e5)out()},3e4);
+draw();
+</script></body></html>
