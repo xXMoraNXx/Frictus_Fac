@@ -22,7 +22,8 @@ strong{color:var(--gold);font-size:18px}.items b{background:var(--or);color:#171
 .f{display:grid;gap:8px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px 0}
 .tot{font-size:34px;color:var(--gold)}small,.mu{color:var(--mu)}.x{overflow-x:auto}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
-#msg{color:var(--gold);min-height:22px}.badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mu)}.badge.on{color:var(--ok);border-color:var(--ok)}
+#msg{color:var(--gold);min-height:22px}.badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mu)}.badge.on{color:var(--ok);border-color:var(--ok)}.badge.warn{color:#17110b;background:var(--gold);border-color:var(--gold);font-weight:700}
+.warn-box{border:2px solid var(--gold);background:#241608;border-radius:14px;padding:14px;margin:12px 0}.warn-box h2{margin-top:0;color:var(--gold)}
 .auth-tabs{display:flex;gap:8px;margin-bottom:12px}.auth-tabs button{flex:1}
 @media print{body{background:#fff;color:#000}header,main>:not(#tk){display:none}}
 </style></head><body><div id="app"></div>
@@ -36,7 +37,7 @@ const day=t=>{const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).t
 
 let session=null,profile=null,profiles=[],view='orden',authMode='login',loading=true,busy=false;
 let db={menu:[],orders:[],closes:[],iva:15};
-let cart={},cl={},msg='',ticket=null,fecha=day(Date.now()),q='',opc=0,pend=0,rt=null;
+let cart={},cl={},msg='',ticket=null,fecha=day(Date.now()),q='',opc=0,pend=0,rt=null,confirmClose=false,viewCloseId=null;
 
 const say=t=>{msg=t;if($('msg'))$('msg').textContent=t};
 const go=v=>{view=v;msg='';ticket=null;draw()};
@@ -68,6 +69,7 @@ const mapOrder=r=>({
   iva:Number(r.iva),
   rec:r.received,
   by:r.created_by_name,
+  close_id:r.close_id??null,
   void:r.void_reason?`${r.void_reason} (${r.voided_by||''}, ${when(r.voided_at||r.created_at)})`:''
 });
 
@@ -75,7 +77,7 @@ async function loadData(){
   if(!profile?.active)return;
   const [mRes,oRes,cRes,sRes]=await Promise.all([
     sb.from('menu_items').select('*').order('sort_order',{ascending:true}).order('id',{ascending:true}),
-    sb.from('orders').select('*').order('id',{ascending:false}).limit(500),
+    sb.from('orders').select('*').order('id',{ascending:false}).limit(1000),
     sb.from('closes').select('*').order('id',{ascending:false}).limit(200),
     sb.from('settings').select('*').eq('id',1).single()
   ]);
@@ -189,7 +191,7 @@ async function pay(){
 const receipt=o=>{const base=Math.round(o.total/(1+o.iva/100));return`<div id="tk" class="card"><h2>Frictus, nota de venta #${o.n}</h2><p>${when(o.t)}<br>${E(o.nom)} ${E(o.ced)}<br>${E(o.mail)} ${E(o.tel)}</p>${o.lines.map(x=>`<div class="row"><span>${x.qty} × ${E(x.name)}</span><span>${M(x.qty*x.price)}</span></div>`).join('')}<p>Subtotal ${M(base)}, IVA ${o.iva}% ${M(o.total-base)}</p><p class="tot">Total ${M(o.total)}</p><p>${E(o.pago)}. Recibido ${M(o.rec)}, cambio ${M(o.rec-o.total)}</p>${o.void?`<p>ANULADA: ${E(o.void)}</p>`:''}<p><small>Atendió: ${E(o.by)}</small></p><button onclick="print()">Imprimir</button> <button onclick="ticket=null;draw()">Cerrar</button></div>`};
 
 const showOrder=id=>{ticket=db.orders.find(o=>o.id===id)||null;draw();scrollTo(0,0)};
-const table=list=>list.length?`<div class="x"><table><tr><th>N.º y fecha<th>Cliente<th>Pedido<th>Total<th></tr>${list.map(o=>`<tr><td>#${o.n}<br><small>${when(o.t)}</small><td>${E(o.nom)}<br><small>${E(o.mail)} ${E(o.tel)}</small><td>${o.lines.map(x=>x.qty+' × '+E(x.name)).join('<br>')}<td>${M(o.total)}<br><small>${o.void?'Anulada':E(o.pago)}</small><td><button onclick="showOrder(${o.id})">Ver</button> ${o.void?'':`<button onclick="anular(${o.id})">Anular</button>`}</tr>`).join('')}</table></div>`:'<p class="mu">No hay órdenes para mostrar.</p>';
+const table=list=>list.length?`<div class="x"><table><tr><th>N.º y fecha<th>Cliente<th>Pedido<th>Total<th></tr>${list.map(o=>`<tr><td>#${o.n}<br><small>${when(o.t)}</small><br><span class="badge ${o.close_id?'':'on'}">${o.close_id?'Caja #'+o.close_id:'Abierta'}</span><td>${E(o.nom)}<br><small>${E(o.mail)} ${E(o.tel)}</small><td>${o.lines.map(x=>x.qty+' × '+E(x.name)).join('<br>')}<td>${M(o.total)}<br><small>${o.void?'Anulada':E(o.pago)}</small><td><button onclick="showOrder(${o.id})">Ver</button> ${o.void?'':`<button onclick="anular(${o.id})">Anular</button>`}</tr>`).join('')}</table></div>`:'<p class="mu">No hay órdenes para mostrar.</p>';
 
 function anular(id){pend=id;draw();if($('why'))$('why').focus()}
 async function doVoid(){
@@ -205,8 +207,9 @@ async function doVoid(){
   await loadData();
 }
 
-function dayData(){
-  const all=db.orders.filter(o=>day(o.t)===fecha),ok=all.filter(o=>!o.void),p={},pg={};
+function cajaData(closeId=null){
+  const all=db.orders.filter(o=>closeId===null?o.close_id===null:o.close_id===closeId);
+  const ok=all.filter(o=>!o.void),p={},pg={};
   ok.forEach(o=>{
     pg[o.pago]=(pg[o.pago]||0)+o.total;
     o.lines.forEach(x=>{p[x.name]??=[0,0];p[x.name][0]+=x.qty;p[x.name][1]+=x.qty*x.price});
@@ -214,23 +217,54 @@ function dayData(){
   return{all,ok,p,pg,total:ok.reduce((a,o)=>a+o.total,0)};
 }
 
-async function cerrar(){
-  const d=dayData();
-  if(!d.all.length)return say('No hay ventas que cerrar en esa fecha.');
-  const {error}=await sb.from('closes').insert({
-    close_date:fecha,
-    total:d.total,
-    order_count:d.ok.length,
-    created_by:profile.id,
-    created_by_name:profile.display_name
-  });
-  if(error)return say('Error guardando cierre: '+error.message);
-  msg='Cierre guardado.';
+function pedirCierre(){
+  const d=cajaData(null);
+  if(!d.all.length)return say('No hay pedidos en la caja abierta para cerrar.');
+  confirmClose=true;draw();scrollTo(0,0);
+}
+
+async function cerrarConfirmar(){
+  if(busy)return;
+  busy=true;say('Cerrando caja e iniciando en $0.00…');
+  const {data,error}=await sb.rpc('close_cash_register',{p_date:fecha});
+  busy=false;confirmClose=false;
+  if(error)return say('No se pudo cerrar la caja: '+error.message);
+  msg=`Caja #${data.id} cerrada (${M(data.total)}). Nueva caja iniciada en $0.00.`;
+  viewCloseId=data.id;
   await loadData();
 }
 
+const csvCell=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+const ordersToCsv=(list,cajaLabel)=>'caja,numero,fecha,cliente,cedula,correo,telefono,pedido,pago,total,estado,cajero\n'+list.map(o=>[cajaLabel,o.n,when(o.t),o.nom,o.ced,o.mail,o.tel,o.lines.map(x=>x.qty+' x '+x.name).join('; '),o.pago,(o.total/100).toFixed(2),o.void?'anulada':'ok',o.by].map(csvCell).join()).join('\n');
+const closesSummaryCsv=()=>'caja,fecha,hora_cierre,cerrado_por,ventas_validas,total\n'+db.closes.map(c=>[c.id,c.fecha,when(c.t),c.by,c.n,(c.total/100).toFixed(2)].map(csvCell).join()).join('\n');
+
+function downloadCsv(filename,content){
+  const blob=new Blob(['\uFEFF'+content],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  say('Archivo CSV descargado: '+filename);
+}
+
+function csvCaja(closeId){
+  const c=db.closes.find(x=>x.id===closeId);
+  const d=cajaData(closeId);
+  const label=closeId===null?'Abierta':`Caja #${closeId}`;
+  return {name:closeId===null?`frictus_caja_abierta_${fecha}.csv`:`frictus_caja_${closeId}_${c?.fecha||fecha}.csv`,text:ordersToCsv(d.all,label)};
+}
+
+function descargarCajaCsv(closeId){
+  const {name,text}=csvCaja(closeId);
+  downloadCsv(name,text);
+}
+
+function copiarCajaCsv(closeId){
+  const {text}=csvCaja(closeId);
+  copy(text);
+}
+
 async function copy(t){try{await navigator.clipboard.writeText(t);say('Copiado.')}catch(e){if($('bk'))$('bk').value=t;say('Copia el texto del cuadro.')}}
-const csv=()=>'numero,fecha,cliente,correo,telefono,pedido,pago,total,estado,cajero\n'+dayData().all.map(o=>[o.n,when(o.t),o.nom,o.mail,o.tel,o.lines.map(x=>x.qty+' x '+x.name).join('; '),o.pago,(o.total/100).toFixed(2),o.void?'anulada':'ok',o.by].map(v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join()).join('\n');
 
 async function item(){
   const name=($('mn')?.value||'').trim(),cat=($('mc')?.value||'').trim()||'Otros',priceVal=Math.round(+$('mp')?.value*100);
@@ -329,8 +363,47 @@ function draw(){
     h=`<h2>Historial de órdenes</h2><input id="q" placeholder="Buscar nombre, correo, teléfono o número" value="${E(q)}" oninput="q=this.value;draw()">${table(db.orders.filter(o=>(o.nom+' '+o.mail+' '+o.tel+' '+o.n+' '+o.by).toLowerCase().includes(q.toLowerCase())))}`;
   }
   if(view==='cierre'){
-    const d=dayData();
-    h=`<h2>Cierre de día</h2><input type="date" value="${fecha}" onchange="fecha=this.value;draw()"><p class="tot">${M(d.total)}</p><p>${d.ok.length} ventas, ${d.all.length-d.ok.length} anuladas</p>${Object.entries(d.pg).map(([k,v])=>`<div class="row"><span>${E(k)}</span><b>${M(v)}</b></div>`).join('')}<h2>Productos vendidos</h2>${Object.entries(d.p).map(([k,v])=>`<div class="row"><span>${v[0]} × ${E(k)}</span><span>${M(v[1])}</span></div>`).join('')}<h2>Detalle</h2>${table(d.all)}<p><button class="go" onclick="cerrar()">Guardar cierre</button> <button onclick="copy(csv())">Copiar para Excel (CSV)</button></p><textarea id="bk" aria-label="Texto para copiar" rows="2" style="width:100%"></textarea><h2>Cierres guardados</h2>${db.closes.map(c=>`<div class="row"><span>${E(c.fecha)}, cerrado ${when(c.t)} por ${E(c.by)}</span><b>${c.n} ventas, ${M(c.total)}</b></div>`).join('')||'<p class="mu">Sin cierres todavía.</p>'}`;
+    const d=cajaData(null);
+    const warn=confirmClose?`<div class="warn-box" role="alertdialog" aria-label="Confirmar cierre de caja">
+      <h2>Advertencia: cerrar caja e iniciar en $0.00</h2>
+      <p>Vas a cerrar la <strong>caja actual</strong> (fecha <b>${E(fecha)}</b>) con <b>${d.ok.length} ventas válidas</b>, <b>${d.all.length-d.ok.length} anuladas</b> y un total de <strong>${M(d.total)}</strong>.</p>
+      <p class="mu">Todos estos pedidos pasarán al historial de <b>Cajas cerradas</b> (donde podrás descargarlos en CSV) y la caja actual volverá a <b>$0.00</b> para un nuevo día.</p>
+      <p><button class="go" onclick="cerrarConfirmar()">Sí, cerrar caja e iniciar en $0.00</button> <button onclick="confirmClose=false;draw()">Cancelar</button></p>
+    </div>`:'';
+    h=`<h2>Caja abierta (turno actual)</h2>
+      ${warn}
+      <label>Fecha del cierre <input type="date" value="${fecha}" onchange="fecha=this.value;draw()"></label>
+      <p class="tot">${M(d.total)}</p>
+      <p>${d.ok.length} ventas válidas, ${d.all.length-d.ok.length} anuladas</p>
+      ${Object.entries(d.pg).map(([k,v])=>`<div class="row"><span>${E(k)}</span><b>${M(v)}</b></div>`).join('')}
+      <p>
+        <button class="go" onclick="pedirCierre()" ${d.all.length?'':'disabled'}>Cerrar día e iniciar caja en $0.00</button>
+        <button onclick="descargarCajaCsv(null)" ${d.all.length?'':'disabled'}>Descargar CSV</button>
+        <button onclick="copiarCajaCsv(null)" ${d.all.length?'':'disabled'}>Copiar CSV</button>
+      </p>
+      <h2>Productos vendidos en esta caja</h2>
+      ${Object.entries(d.p).map(([k,v])=>`<div class="row"><span>${v[0]} × ${E(k)}</span><span>${M(v[1])}</span></div>`).join('')||'<p class="mu">La caja actual está en $0.00. Aún no hay ventas.</p>'}
+      <h2>Pedidos de la caja abierta</h2>
+      ${table(d.all)}
+      <h2>Cajas cerradas</h2>
+      ${db.closes.length?`<p><button onclick="downloadCsv('frictus_cajas_cerradas.csv',closesSummaryCsv())">Descargar resumen de todas (CSV)</button></p>`:''}
+      ${db.closes.map(c=>{
+        const isOpen=viewCloseId===c.id;
+        const cd=cajaData(c.id);
+        return `<div class="card" style="margin:8px 0">
+          <div class="row" style="border:none;padding:0">
+            <span><strong>Caja #${c.id}</strong> · ${E(c.fecha)}<br><small>Cerrada ${when(c.t)} por ${E(c.by)}</small></span>
+            <span><b>${c.n} ventas, ${M(c.total)}</b></span>
+          </div>
+          <p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap">
+            <button onclick="viewCloseId=${isOpen?'null':c.id};draw()">${isOpen?'Ocultar pedidos':'Ver pedidos'}</button>
+            <button onclick="descargarCajaCsv(${c.id})">Descargar CSV</button>
+            <button onclick="copiarCajaCsv(${c.id})">Copiar CSV</button>
+          </p>
+          ${isOpen?`<div style="margin-top:8px">${cd.all.length?table(cd.all):'<p class="mu">Este cierre no tiene pedidos detallados vinculados.</p>'}</div>`:''}
+        </div>`;
+      }).join('')||'<p class="mu">Sin cierres todavía.</p>'}
+      <textarea id="bk" aria-label="Texto para copiar" rows="2" style="width:100%;margin-top:8px" placeholder="Aquí aparecerá el CSV si el navegador bloquea el portapapeles."></textarea>`;
   }
   if(view==='menu'&&isAdmin()){
     h=`<h2>Menú</h2>${db.menu.map(x=>`<div class="row"><span>${E(x.cat)}: ${E(x.name)}</span><span><input type="number" step="0.05" style="width:95px" aria-label="Precio" value="${(x.price/100).toFixed(2)}" onchange="price(${x.id},this.value)"> <button onclick="del(${x.id})">Quitar</button></span></div>`).join('')}<div class="f">${field('mn','Producto')}${field('mc','Categoría')}${field('mp','Precio','number')}<button class="go" onclick="item()">Agregar producto</button></div>`;
