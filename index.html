@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Frictus Caja</title>
-<meta name="claude:search" content="Sistema de caja para el restaurante Frictus. Permite tomar órdenes, cocina en vivo, ver el historial, cerrar el día y editar el menú. Diseño oscuro de acero y fuego.">
+<meta name="description" content="Sistema de caja, cocina en vivo y facturación para el restaurante Frictus.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17110b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -9,55 +9,109 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#17110b;--card:#100b07;--line:#3d2a17;--tx:#fbf3e6;--mu:#cfc3b4;--or:#e89635;--gold:#f5c453;--ok:#7fd18b;--info:#7bb8ff}
-*{box-sizing:border-box}
+:root{--bg:#17110b;--card:#100b07;--line:#3d2a17;--tx:#fbf3e6;--mu:#cfc3b4;--or:#e89635;--gold:#f5c453;--ok:#7fd18b;--info:#7bb8ff;--bad:#ef634d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(ellipse at 20% 40%,#3a1708,transparent 60%) fixed,var(--bg);color:var(--tx);font:16px/1.45 Barlow,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 calc(env(safe-area-inset-bottom,0) + 12px)}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:3px solid var(--or);background:rgba(16,11,7,.92);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:3px solid var(--or);background:rgba(16,11,7,.94);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand img{height:38px;width:38px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .brand h1{margin:0;font-size:28px;line-height:1}
 h1,h2,strong,.tot{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase}
 h2{font-size:22px;color:var(--or);margin:14px 0 8px}
-.cat{text-align:center;font-size:32px;color:var(--tx)}.cat::after{content:"";display:block;width:70px;height:5px;border-radius:3px;background:var(--or);margin:auto}
+.cat{text-align:center;font-size:30px;color:var(--tx);margin:18px 0 10px}.cat::after{content:"";display:block;width:64px;height:4px;border-radius:3px;background:var(--or);margin:4px auto 0}
 main{padding:16px;max-width:1120px;margin:auto}
 button,input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:9px 14px;max-width:100%}
-button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.go,button.on{background:var(--or);color:#17110b;border-color:var(--or);font-weight:700}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s ease,border-color .15s ease,background-color .15s ease}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.go,button.on{background:var(--or);color:#17110b;border-color:var(--or);font-weight:700}
 button.wa{background:#25d366;color:#0e1f14;border-color:#25d366;font-weight:700}
 button.okb{background:var(--ok);color:#0e1f14;border-color:var(--ok);font-weight:700}
+button.ico-btn{padding:6px 10px;border-radius:999px;min-width:34px;min-height:34px}
 :focus-visible{outline:3px solid var(--gold)}
+svg.ic{width:18px;height:18px;flex-shrink:0;display:block}
+svg.ic-sm{width:15px;height:15px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
-.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
-.items button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;border-left:5px solid var(--or);padding:10px 12px}
-strong{color:var(--gold);font-size:18px}.items b{background:var(--or);color:#17110b;border-radius:20px;padding:0 12px;font-size:14px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.items button.prod-btn{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  gap:4px;text-align:left;border-radius:14px;border:1.5px solid var(--line);border-left:5px solid var(--or);
+  padding:11px 12px;min-height:82px;background:var(--card)
+}
+.items button.prod-btn strong{color:var(--gold);font-size:17px;line-height:1.15;padding-right:26px}
+.items button.prod-btn b.price-tag{background:var(--or);color:#17110b;border-radius:20px;padding:1px 11px;font-size:14px;font-weight:700}
+.items button.prod-btn small{color:var(--mu);font-size:12.5px;line-height:1.25}
+.items button.prod-btn.in-cart{
+  border-color:var(--gold);border-left-width:6px;
+  background:linear-gradient(145deg,#2a1909,#140c06);
+  box-shadow:0 0 0 1px rgba(245,196,83,.45),0 6px 18px rgba(232,150,53,.18)
+}
+.items button.prod-btn.in-cart b.price-tag{background:var(--gold);color:#17110b}
+.prod-qty{
+  position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;padding:0 7px;
+  border-radius:999px;background:var(--gold);color:#17110b;font-weight:700;font-size:14px;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.5)
+}
+@keyframes tapFlash{
+  0%{transform:scale(.95);box-shadow:0 0 0 0 rgba(245,196,83,.8)}
+  60%{transform:scale(1.02);box-shadow:0 0 0 10px rgba(245,196,83,0)}
+  100%{transform:scale(1);box-shadow:0 0 0 1px rgba(245,196,83,.45)}
+}
+.items button.prod-btn.just-added{animation:tapFlash .38s ease}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .f{display:grid;gap:8px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:7px 0}
 .tot{font-size:34px;color:var(--gold);margin:8px 0}small,.mu{color:var(--mu)}.x{overflow-x:auto}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
-#msg{color:var(--gold);min-height:22px;margin:4px 0 8px}
-.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--mu);white-space:nowrap}
+#msg{color:var(--gold);min-height:20px;margin:4px 0 8px;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--mu);white-space:nowrap}
 .badge.on,.badge.entregado{color:var(--ok);border-color:var(--ok)}
 .badge.pendiente{color:#17110b;background:var(--gold);border-color:var(--gold);font-weight:700}
 .badge.listo{color:#0b1929;background:var(--info);border-color:var(--info);font-weight:700}
-.warn-box{border:2px solid var(--gold);background:#241608;border-radius:14px;padding:14px;margin:12px 0}.warn-box h2{margin-top:0;color:var(--gold)}
+.warn-box{border:2px solid var(--gold);background:#241608;border-radius:14px;padding:14px;margin:12px 0}.warn-box h2{margin-top:0;color:var(--gold);display:flex;align-items:center;gap:8px}
 .auth-tabs,.seg-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.auth-tabs button,.seg-tabs button{flex:1;min-width:90px;padding:8px 10px;font-size:14px}
-.login-logo{display:block;width:100%;max-width:260px;border-radius:18px;margin:0 auto 14px;border:1px solid var(--line)}
+.login-logo{display:block;width:100%;max-width:250px;border-radius:18px;margin:0 auto 14px;border:1px solid var(--line)}
 .k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .k-card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .k-card.st-pendiente{border-color:var(--gold)}
 .k-card.st-listo{border-color:var(--info)}
-.k-card.st-entregado{border-color:var(--ok);opacity:.82}
+.k-card.st-entregado{border-color:var(--ok);opacity:.84}
 .k-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .k-items{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:6px 0;font-size:16px}
 .k-note{background:#241608;border-left:4px solid var(--gold);padding:6px 8px;border-radius:8px;font-size:14px;color:var(--gold)}
 .desk-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .bottom-nav{display:none}
-.pill-ct{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d94a2b;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.pill-ct{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d94a2b;color:#fff;font-size:12px;font-weight:700;margin-left:2px}
+.toast{
+  position:fixed;top:66px;left:50%;transform:translateX(-50%) translateY(-10px);
+  z-index:60;background:#241608;color:var(--gold);border:1.5px solid var(--gold);
+  border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;
+  display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.55);
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{
+  position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);
+  display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)
+}
+.modal-card{width:100%;max-width:380px;background:#1a120a;border:2px solid var(--or);border-radius:18px;padding:16px;display:grid;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.65)}
+.modal-card h2{margin:0;color:var(--gold)}
+.cart-bar{
+  position:fixed;left:12px;right:12px;bottom:16px;z-index:25;
+  max-width:520px;margin:0 auto;background:var(--gold);color:#17110b;
+  border-radius:999px;padding:8px 10px 8px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  box-shadow:0 10px 28px rgba(0,0,0,.55);font-weight:700
+}
+.cart-bar .cb-btn{background:#17110b;color:var(--gold);border:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.cart-bar-info{display:flex;align-items:center;gap:8px;font-size:15px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:760px){
   .desk-nav{display:none}
-  main{padding:12px 12px 92px}
+  main{padding:12px 12px 138px}
   .bottom-nav{
     display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
     background:#100b07;border-top:2px solid var(--or);
@@ -65,17 +119,23 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
     justify-content:space-around;gap:2px
   }
   .bottom-nav button{
-    flex:1;padding:7px 4px;border-radius:12px;border:none;background:transparent;
-    color:var(--mu);font-size:12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px
+    flex:1;padding:7px 3px;border-radius:12px;border:none;background:transparent;
+    color:var(--mu);font-size:11.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative
   }
   .bottom-nav button.on{background:var(--or);color:#17110b;font-weight:700}
-  .bottom-nav .ico{font-size:18px;line-height:1}
+  .bottom-nav .nav-dot{
+    position:absolute;top:2px;right:calc(50% - 18px);min-width:17px;height:17px;padding:0 4px;
+    border-radius:999px;background:#d94a2b;color:#fff;font-size:10.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center
+  }
+  .cart-bar{bottom:calc(68px + env(safe-area-inset-bottom,0))}
   .brand h1{font-size:24px}
+  .items{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 }
 @media print{
   @page{margin:2mm}
   body{background:#fff;color:#000;padding:0;font-family:monospace,Barlow,sans-serif}
-  header,.bottom-nav,main>:not(#tk){display:none!important}
+  header,.bottom-nav,.cart-bar,.toast,.modal-bg,main>:not(#tk){display:none!important}
   #tk{display:block!important;border:none!important;background:#fff!important;color:#000!important;padding:4px!important;margin:0 auto!important;box-shadow:none!important}
   #tk button,.no-print{display:none!important}
   #tk h2,#tk strong,#tk .tot,#tk small{color:#000!important;font-family:monospace,sans-serif!important}
@@ -87,11 +147,33 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
   body.print-80 #tk h2{font-size:15px;text-align:center}
   body.print-a4 #tk{width:100%;max-width:720px;font-size:14px}
 }
-</style></head><body class="print-80"><div id="app"></div>
+</style></head><body class="print-80"><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="app"></div>
 <script>
 const SUPABASE_URL='https://ydtkqwjuwnkkshttguku.supabase.co';
 const SUPABASE_KEY='sb_publishable_baXkQ1LZdk8sQ9jI5NSG4w_SJA3PVve';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const ICONS={
+  receipt:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>',
+  flame:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+  clipboard:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h6"/></svg>',
+  cash:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',
+  utensils:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  settings:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>',
+  cart:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>',
+  check:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  plus:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  minus:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+  printer:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect width="12" height="8" x="6" y="14"/></svg>',
+  message:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  download:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  alert:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  logout:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+  arrowDown:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+  smartphone:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>',
+  trash:'<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+};
+const ic=name=>ICONS[name]||'';
 
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),M=c=>'$'+(c/100).toFixed(2);
 const day=t=>{const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},when=t=>new Date(t).toLocaleString('es-EC');
@@ -100,14 +182,23 @@ const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<1?'a
 let session=null,profile=null,profiles=[],view='orden',authMode='login',loading=true,busy=false;
 let db={menu:[],orders:[],closes:[],iva:15,ticketWidth:'80mm'};
 let cart={},cl={tipo:'Local'},msg='',ticket=null,fecha=day(Date.now()),q='',opc=0,pend=0,rt=null,confirmClose=false,viewCloseId=null,kFilter='Activos',installPrompt=null;
+let lastAddedId=null,toastTimer=null,flashTimer=null;
 
 const say=t=>{msg=t;if($('msg'))$('msg').textContent=t};
+function showToast(text){
+  const el=$('toast');if(!el)return;
+  el.innerHTML=`${ic('check')}<span>${E(text)}</span>`;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),1700);
+}
 const go=v=>{view=v;msg='';ticket=null;draw();scrollTo(0,0)};
 const keep=()=>['nom','mail','tel','ced','pago','rec','tipo','mesa','dir','envio','notas'].forEach(i=>{if($(i))cl[i]=$(i).value});
-const add=(id,n)=>{cart[id]=(cart[id]||0)+n;if(cart[id]<1)delete cart[id];keep();draw()};
-const get=k=>db.menu.find(x=>x.id==k.split('|')[0]);
-const label=k=>{const m=get(k);return m?(m.name+(k.includes('|')?' ('+k.split('|')[1]+')':'')):'Producto'};
-const lines=()=>Object.entries(cart).map(([k,c])=>({name:label(k),price:get(k).price,qty:c}));
+const get=k=>db.menu.find(x=>x.id==String(k).split('|')[0]);
+const label=k=>{const m=get(k);return m?(m.name+(String(k).includes('|')?' ('+String(k).split('|')[1]+')':'')):'Producto'};
+const lines=()=>Object.entries(cart).map(([k,c])=>({name:label(k),price:get(k)?.price||0,qty:c}));
+const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const cartQty=id=>Object.entries(cart).reduce((a,[k,c])=>a+(k==id||k.startsWith(id+'|')?c:0),0);
 const SALSAS=['BBQ','Honey mustard','Maracuyá','Piña','Búfalo'],MIX=['Carne y huevo','Salchicha y huevo','Carne y salchicha'];
 const need=m=>m.name==='Mixtas'?[1,MIX]:/alitas$/i.test(m.name)?[parseInt(m.name)/6,SALSAS]:null;
 const sum=l=>l.reduce((a,x)=>a+x.price*x.qty,0);
@@ -115,10 +206,58 @@ const envioCents=()=>cl.tipo==='Domicilio'?Math.max(0,Math.round((+cl.envio||0)*
 const isAdmin=()=>profile?.role==='admin'&&profile?.active===true;
 const applyPrintClass=()=>{document.body.className='print-'+(db.ticketWidth||'80mm').toLowerCase()};
 
+function add(k,n){
+  const key=String(k);
+  cart[key]=(cart[key]||0)+n;
+  if(cart[key]<1)delete cart[key];
+  keep();
+  const baseId=+key.split('|')[0];
+  if(n>0){
+    lastAddedId=baseId;
+    clearTimeout(flashTimer);
+    flashTimer=setTimeout(()=>{lastAddedId=null;const btn=document.querySelector(`[data-prod="${baseId}"]`);if(btn)btn.classList.remove('just-added')},420);
+    const total=sum(lines())+envioCents();
+    showToast(`+1 ${label(key)} · ${M(total)}`);
+  }else{
+    showToast(`Quitado: ${label(key)}`);
+  }
+  draw();
+}
+function addEnc(encKey,n){add(decodeURIComponent(encKey),n)}
+function scrollToOrder(){
+  const el=$('orden-panel');
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function refreshOrderTotal(){
+  const total=sum(lines())+envioCents();
+  const el=$('orden-total');if(el)el.textContent='Total '+M(total);
+  const cb=$('cb-total');if(cb)cb.textContent=M(total);
+}
+
 function setTipo(t){keep();cl.tipo=t;if(t!=='Domicilio')cl.envio='';draw()}
-function pick(id){const m=get(''+id);if(!m)return;if(!m.price)return say('Falta el precio de '+m.name+'. El administrador lo pone en “Menú”.');keep();if(need(m)){opc=id;draw();scrollTo(0,0)}else add(id,1)}
-function choose(){const k=opc+'|'+[...document.querySelectorAll('.op')].map(e=>e.value).join(', ');opc=0;add(k,1)}
-function chooser(){const m=get(''+opc),[n,l]=need(m);return`<div class="card f"><h2>${E(m.name)}: elige</h2>${Array.from({length:n},(_,i)=>`<select class="op" aria-label="Opción ${i+1}">${l.map(x=>`<option>${x}</option>`).join('')}</select>`).join('')}<button class="go" onclick="choose()">Agregar a la orden</button><button onclick="opc=0;draw()">Cancelar</button></div>`}
+function pick(id){
+  const m=get(''+id);if(!m)return;
+  if(!m.price)return say('Falta el precio de '+m.name+'. El administrador lo pone en “Menú”.');
+  keep();
+  if(need(m)){opc=id;draw()}else add(id,1);
+}
+function choose(){
+  const k=opc+'|'+[...document.querySelectorAll('.op')].map(e=>e.value).join(', ');
+  opc=0;add(k,1);
+}
+function chooser(){
+  const m=get(''+opc);if(!m)return'';
+  const[n,l]=need(m);
+  return`<div class="modal-bg" role="dialog" aria-modal="true" aria-label="Elegir opciones de ${E(m.name)}" onclick="if(event.target===this){opc=0;draw()}">
+    <div class="modal-card">
+      <h2>${E(m.name)} · ${M(m.price)}</h2>
+      <p class="mu" style="margin:0">Elige ${n===1?'una opción':n+' opciones'}:</p>
+      ${Array.from({length:n},(_,i)=>`<select class="op" aria-label="Opción ${i+1}">${l.map(x=>`<option>${E(x)}</option>`).join('')}</select>`).join('')}
+      <button class="go" onclick="choose()">${ic('plus')}Agregar a la orden</button>
+      <button onclick="opc=0;draw()">Cancelar</button>
+    </div>
+  </div>`;
+}
 
 const mapOrder=r=>({
   id:r.id,
@@ -269,7 +408,8 @@ async function pay(){
   if(error)return say('No se pudo guardar: '+error.message);
   const o=mapOrder(data);
   db.orders.unshift(o);
-  cart={};cl={tipo:'Local'};ticket=o;msg='Orden #'+o.n+' enviada a cocina y guardada.';
+  cart={};cl={tipo:'Local'};lastAddedId=null;ticket=o;msg='Orden #'+o.n+' enviada a cocina y guardada.';
+  showToast('Orden #'+o.n+' guardada');
   draw();scrollTo(0,0);
 }
 
@@ -279,7 +419,7 @@ async function setOrderStatus(id,status){
   const o=db.orders.find(x=>x.id===id);
   if(o)o.status=status;
   if(ticket?.id===id)ticket.status=status;
-  msg=`Orden #${id}: ${status}.`;
+  showToast(`Orden #${id}: ${status}`);
   draw();
 }
 
@@ -292,9 +432,10 @@ function waPhone(tel){
 }
 
 function whatsappText(o){
-  const base=Math.round((o.total-(o.envio||0))/(1+o.iva/100));
+  const prodTotal=o.total-(o.envio||0);
+  const base=Math.round(prodTotal/(1+o.iva/100));
   const items=o.lines.map(x=>`• ${x.qty} × ${x.name} — ${M(x.qty*x.price)}`).join('\n');
-  const lines=[
+  return [
     `*FRICTUS — Nota de venta #${o.n}*`,
     `${when(o.t)}`,
     `Cliente: ${o.nom}${o.ced?' ('+o.ced+')':''}`,
@@ -303,15 +444,14 @@ function whatsappText(o){
     '',
     items,
     o.envio?`Envío: ${M(o.envio)}`:'',
-    `Subtotal: ${M(base)} | IVA ${o.iva}%: ${M(o.total-(o.envio||0)-base)}`,
+    `Subtotal: ${M(base)} | IVA ${o.iva}%: ${M(prodTotal-base)}`,
     `*TOTAL: ${M(o.total)}*`,
     `Pago: ${o.pago}${o.pago==='Efectivo'?` (Recibido ${M(o.rec)}, cambio ${M(o.rec-o.total)})`:''}`,
     `Estado: ${o.status}`,
     o.void?`ANULADA: ${o.void}`:'',
     '',
     '¡Gracias por preferir a Frictus!'
-  ].filter(Boolean);
-  return lines.join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 function sendWhatsApp(id){
@@ -323,16 +463,13 @@ function sendWhatsApp(id){
   window.open(url,'_blank','noopener');
 }
 
-function printTicket(){
-  applyPrintClass();
-  print();
-}
+function printTicket(){applyPrintClass();print()}
 
 const receipt=o=>{
   const prodTotal=o.total-(o.envio||0);
   const base=Math.round(prodTotal/(1+o.iva/100));
-  return`<div id="tk" class="card">
-    <h2>FRICTUS · Nota #${o.n}</h2>
+  return`<div id="tk" class="card" style="margin-bottom:14px">
+    <h2 style="margin-top:0">FRICTUS · Nota #${o.n}</h2>
     <p style="margin:4px 0">${when(o.t)}<br><b>${E(tipoLabel(o))}</b><br>${E(o.nom)} ${E(o.ced)}<br>${E(o.mail)} ${E(o.tel)}</p>
     ${o.notas?`<p class="k-note">Nota: ${E(o.notas)}</p>`:''}
     ${o.lines.map(x=>`<div class="row"><span>${x.qty} × ${E(x.name)}</span><span>${M(x.qty*x.price)}</span></div>`).join('')}
@@ -342,17 +479,26 @@ const receipt=o=>{
     <p style="margin:4px 0">${E(o.pago)}. Recibido ${M(o.rec)}, cambio ${M(o.rec-o.total)}</p>
     <p style="margin:4px 0"><span class="badge ${statusCls(o.status)}">${E(o.status)}</span> <small>Atendió: ${E(o.by)}</small></p>
     ${o.void?`<p><strong>ANULADA:</strong> ${E(o.void)}</p>`:''}
-    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button class="go" onclick="printTicket()">Imprimir (${E(db.ticketWidth)})</button>
-      <button class="wa" onclick="sendWhatsApp(${o.id})">Enviar por WhatsApp</button>
+    <div class="no-print btn-row" style="margin-top:10px">
+      <button class="go" onclick="printTicket()">${ic('printer')}Imprimir (${E(db.ticketWidth)})</button>
+      <button class="wa" onclick="sendWhatsApp(${o.id})">${ic('message')}WhatsApp</button>
       <button onclick="ticket=null;draw()">Cerrar</button>
     </div>
   </div>`;
 };
 
 const showOrder=id=>{ticket=db.orders.find(o=>o.id===id)||null;draw();scrollTo(0,0)};
-const nextStatus=s=>s==='Pendiente'?'Listo':s==='Listo'?'Entregado':'Pendiente';
-const table=list=>list.length?`<div class="x"><table><tr><th>N.º y fecha<th>Cliente / tipo<th>Pedido<th>Total<th></tr>${list.map(o=>`<tr><td>#${o.n}<br><small>${when(o.t)}</small><br><span class="badge ${o.close_id?'':'on'}">${o.close_id?'Caja #'+o.close_id:'Abierta'}</span><td>${E(o.nom)}<br><small>${E(tipoLabel(o))}</small><br><small>${E(o.tel)}</small><td>${o.lines.map(x=>x.qty+' × '+E(x.name)).join('<br>')}${o.notas?`<br><small style="color:var(--gold)">Nota: ${E(o.notas)}</small>`:''}<br><span class="badge ${statusCls(o.status)}">${E(o.status)}</span><td>${M(o.total)}<br><small>${o.void?'Anulada':E(o.pago)}</small><td><button onclick="showOrder(${o.id})">Ver</button> ${o.void?'':`<button onclick="anular(${o.id})">Anular</button>`}</tr>`).join('')}</table></div>`:'<p class="mu">No hay órdenes para mostrar.</p>';
+const filteredHist=()=>{
+  const ql=q.toLowerCase();
+  return db.orders.filter(o=>(o.nom+' '+o.mail+' '+o.tel+' '+o.n+' '+o.by+' '+o.tipo+' '+o.mesa+' '+o.status+' '+o.dir).toLowerCase().includes(ql));
+};
+function filterHist(v){
+  q=v;
+  const el=$('hist-table');
+  if(el)el.innerHTML=table(filteredHist());
+}
+
+const table=list=>list.length?`<div class="x"><table><tr><th>N.º y fecha<th>Cliente / tipo<th>Pedido<th>Total<th></tr>${list.map(o=>`<tr><td>#${o.n}<br><small>${when(o.t)}</small><br><span class="badge ${o.close_id?'':'on'}">${o.close_id?'Caja #'+o.close_id:'Abierta'}</span><td>${E(o.nom)}<br><small>${E(tipoLabel(o))}</small><br><small>${E(o.tel)}</small><td>${o.lines.map(x=>x.qty+' × '+E(x.name)).join('<br>')}${o.notas?`<br><small style="color:var(--gold)">Nota: ${E(o.notas)}</small>`:''}<br><span class="badge ${statusCls(o.status)}">${E(o.status)}</span><td>${M(o.total)}<br><small>${o.void?'Anulada':E(o.pago)}</small><td><div class="btn-row"><button onclick="showOrder(${o.id})">Ver</button>${o.void?'':`<button onclick="anular(${o.id})">Anular</button>`}</div></tr>`).join('')}</table></div>`:'<p class="mu">No hay órdenes para mostrar.</p>';
 
 function anular(id){pend=id;draw();if($('why'))$('why').focus()}
 async function doVoid(){
@@ -506,45 +652,54 @@ function draw(){
         ${authMode==='signup'?`<input id="p2" type="password" placeholder="Repite la clave" aria-label="Repite la clave" autocomplete="new-password">`:''}
         <button class="go" onclick="authSubmit()">${authMode==='login'?'Ingresar':'Crear cuenta'}</button>
       </div>
-      ${installPrompt?`<p style="text-align:center"><button onclick="promptInstall()">Instalar app Frictus</button></p>`:''}
+      ${installPrompt?`<p style="text-align:center"><button onclick="promptInstall()">${ic('smartphone')}Instalar app Frictus</button></p>`:''}
       <p id="msg" role="alert">${E(msg)}</p>
     </main>`;
     return;
   }
   if(!profile?.active){
-    a.innerHTML=`<header><div class="brand"><img src="./icon-192.png" alt="Frictus"><h1>FRICTUS</h1></div><button onclick="out()">Salir</button></header><main style="max-width:480px">
+    a.innerHTML=`<header><div class="brand"><img src="./icon-192.png" alt="Frictus"><h1>FRICTUS</h1></div><button onclick="out()">${ic('logout')}Salir</button></header><main style="max-width:480px">
       <h2>Cuenta pendiente de aprobación</h2>
       <p>Tu cuenta (<strong>${E(session.user.email)}</strong>) ya fue creada, pero un administrador debe activarla desde <b>Ajustes</b> antes de ver o registrar pedidos.</p>
-      <p><button class="go" onclick="syncProfile()">Volver a comprobar</button> <button onclick="out()">Cerrar sesión</button></p>
+      <div class="btn-row"><button class="go" onclick="syncProfile()">Volver a comprobar</button><button onclick="out()">Cerrar sesión</button></div>
       <p id="msg" role="alert">${E(msg)}</p>
     </main>`;
     return;
   }
 
   const pendCount=db.orders.filter(o=>o.close_id===null&&!o.void&&o.status==='Pendiente').length;
+  const totalCartItems=cartCount();
+  const cartTotal=sum(lines())+envioCents();
   const tabs=[
-    ['orden','Orden','🧾'],
-    ['cocina','Cocina','🔥'],
-    ['hist','Historial','📋'],
-    ['cierre','Caja','💰'],
-    ...(isAdmin()?[['menu','Menú','🍔'],['aj','Ajustes','⚙️']]:[])
+    ['orden','Orden','receipt'],
+    ['cocina','Cocina','flame'],
+    ['hist','Historial','clipboard'],
+    ['cierre','Caja','cash'],
+    ...(isAdmin()?[['menu','Menú','utensils'],['aj','Ajustes','settings']]:[])
   ];
   let h='';
 
   if(view==='orden'){
     const cats=[...new Set(db.menu.map(x=>x.cat))],l=lines(),env=envioCents(),total=sum(l)+env;
-    h=`${opc?chooser():''}<div class="cols"><section>${cats.map(c=>`<h2 class="cat">${E(c)}</h2><div class="items">${db.menu.filter(x=>x.cat===c).map(x=>`<button onclick="pick(${x.id})"><strong>${E(x.name)}</strong><b>${x.price?M(x.price):'Sin precio'}</b><small>${E(x.desc)}</small></button>`).join('')}</div>`).join('')||'<p class="mu">No hay productos en el menú.</p>'}</section>
-    <section class="card">
-      <h2 style="margin-top:0">Orden actual</h2>
+    h=`${opc?chooser():''}<div class="cols"><section>${cats.map(c=>`<h2 class="cat">${E(c)}</h2><div class="items">${db.menu.filter(x=>x.cat===c).map(x=>{
+      const qn=cartQty(x.id);
+      const just=lastAddedId===x.id?' just-added':'';
+      return `<button data-prod="${x.id}" class="prod-btn${qn?' in-cart':''}${just}" aria-pressed="${qn>0}" onclick="pick(${x.id})">${qn?`<span class="prod-qty" aria-label="${qn} en la orden">${qn}</span>`:''}<strong>${E(x.name)}</strong><b class="price-tag">${x.price?M(x.price):'Sin precio'}</b>${x.desc?`<small>${E(x.desc)}</small>`:''}</button>`;
+    }).join('')}</div>`).join('')||'<p class="mu">No hay productos en el menú.</p>'}</section>
+    <section id="orden-panel" class="card">
+      <h2 style="margin-top:0">Orden actual${totalCartItems?` (${totalCartItems})`:''}</h2>
       <div class="seg-tabs">
         ${['Local','Para llevar','Domicilio'].map(t=>`<button class="${(cl.tipo||'Local')===t?'on':''}" onclick="setTipo('${t}')">${t}</button>`).join('')}
       </div>
-      ${Object.entries(cart).map(([k,c])=>`<div class="row"><span>${c} × ${E(label(k))}</span><span>${M(c*(get(k)?.price||0))} <button aria-label="Quitar uno" onclick="add('${k}',-1)">−</button> <button aria-label="Agregar uno" onclick="add('${k}',1)">+</button></span></div>`).join('')||'<p class="mu">Toca un producto para agregarlo.</p>'}
+      ${Object.entries(cart).map(([k,c])=>{
+        const ek=encodeURIComponent(k);
+        return `<div class="row"><span><b>${c}×</b> ${E(label(k))}</span><span style="display:flex;align-items:center;gap:6px">${M(c*(get(k)?.price||0))}<button class="ico-btn" aria-label="Quitar uno" onclick="addEnc('${ek}',-1)">${ic('minus')}</button><button class="ico-btn" aria-label="Agregar uno" onclick="addEnc('${ek}',1)">${ic('plus')}</button></span></div>`;
+      }).join('')||'<p class="mu">Toca un producto para agregarlo a la orden.</p>'}
       ${env?`<div class="row"><span>Envío a domicilio</span><span>${M(env)}</span></div>`:''}
-      <p class="tot">Total ${M(total)}</p>
+      <p id="orden-total" class="tot">Total ${M(total)}</p>
       <div class="f">
         ${(cl.tipo||'Local')==='Local'?field('mesa','Número de mesa (opcional)'):''}
-        ${cl.tipo==='Domicilio'?`${field('dir','Dirección de entrega')}<input id="envio" type="number" step="0.25" min="0" placeholder="Costo de envío ($) (opcional)" aria-label="Costo de envío" value="${E(cl.envio)}" oninput="cl.envio=this.value" onchange="draw()">`:''}
+        ${cl.tipo==='Domicilio'?`${field('dir','Dirección de entrega')}<input id="envio" type="number" step="0.25" min="0" placeholder="Costo de envío ($) (opcional)" aria-label="Costo de envío" value="${E(cl.envio)}" oninput="cl.envio=this.value;refreshOrderTotal()" onchange="draw()">`:''}
         ${field('nom','Nombre del cliente')}
         ${field('tel','Teléfono / WhatsApp (opcional)','tel')}
         ${field('mail','Correo (opcional)','email')}
@@ -552,7 +707,7 @@ function draw(){
         <textarea id="notas" rows="2" placeholder="Nota para cocina (sin cebolla, salsas aparte…)" aria-label="Nota para cocina">${E(cl.notas)}</textarea>
         <select id="pago" aria-label="Forma de pago">${['Efectivo','Transferencia','Tarjeta'].map(p=>`<option ${cl.pago===p?'selected':''}>${p}</option>`).join('')}</select>
         ${field('rec','Efectivo recibido (opcional)','number')}
-        <button class="go" onclick="pay()">Cobrar y enviar a cocina</button>
+        <button class="go" onclick="pay()">${ic('check')}Cobrar y enviar a cocina</button>
       </div>
     </section></div>`;
   }
@@ -576,27 +731,26 @@ function draw(){
           </div>
           <div class="k-items">${o.lines.map(x=>`<div><b>${x.qty}×</b> ${E(x.name)}</div>`).join('')}</div>
           ${o.notas?`<div class="k-note">Nota: ${E(o.notas)}</div>`:''}
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${o.status==='Pendiente'?`<button class="go" style="flex:1" onclick="setOrderStatus(${o.id},'Listo')">Marcar Listo</button>`:''}
-            ${o.status==='Listo'?`<button class="okb" style="flex:1" onclick="setOrderStatus(${o.id},'Entregado')">Entregar</button>`:''}
+          <div class="btn-row">
+            ${o.status==='Pendiente'?`<button class="go" style="flex:1" onclick="setOrderStatus(${o.id},'Listo')">${ic('check')}Marcar Listo</button>`:''}
+            ${o.status==='Listo'?`<button class="okb" style="flex:1" onclick="setOrderStatus(${o.id},'Entregado')">${ic('check')}Entregar</button>`:''}
             ${o.status!=='Pendiente'?`<button onclick="setOrderStatus(${o.id},'Pendiente')">Volver</button>`:''}
-            <button onclick="showOrder(${o.id})">Ticket</button>
+            <button onclick="showOrder(${o.id})">${ic('receipt')}Ticket</button>
           </div>
         </div>`).join('')}</div>`:'<p class="mu">No hay pedidos en esta vista.</p>'}`;
   }
 
   if(view==='hist'){
-    const ql=q.toLowerCase();
-    h=`<h2>Historial de órdenes</h2><input id="q" placeholder="Buscar nombre, mesa, tipo, estado, teléfono o #" value="${E(q)}" oninput="q=this.value;draw()" style="width:100%;max-width:460px;margin-bottom:10px">${table(db.orders.filter(o=>(o.nom+' '+o.mail+' '+o.tel+' '+o.n+' '+o.by+' '+o.tipo+' '+o.mesa+' '+o.status+' '+o.dir).toLowerCase().includes(ql)))}`;
+    h=`<h2>Historial de órdenes</h2><input id="q" placeholder="Buscar nombre, mesa, tipo, estado, teléfono o #" value="${E(q)}" oninput="filterHist(this.value)" style="width:100%;max-width:460px;margin-bottom:10px"><div id="hist-table">${table(filteredHist())}</div>`;
   }
 
   if(view==='cierre'){
     const d=cajaData(null);
     const warn=confirmClose?`<div class="warn-box" role="alertdialog" aria-label="Confirmar cierre de caja">
-      <h2>Advertencia: cerrar caja e iniciar en $0.00</h2>
+      <h2>${ic('alert')}Advertencia: cerrar caja e iniciar en $0.00</h2>
       <p>Vas a cerrar la <strong>caja actual</strong> (fecha <b>${E(fecha)}</b>) con <b>${d.ok.length} ventas válidas</b>, <b>${d.all.length-d.ok.length} anuladas</b> y un total de <strong>${M(d.total)}</strong>.</p>
       <p class="mu">Todos estos pedidos pasarán al historial de <b>Cajas cerradas</b> (donde podrás descargarlos en CSV) y la caja actual volverá a <b>$0.00</b> para un nuevo día.</p>
-      <p><button class="go" onclick="cerrarConfirmar()">Sí, cerrar caja e iniciar en $0.00</button> <button onclick="confirmClose=false;draw()">Cancelar</button></p>
+      <div class="btn-row"><button class="go" onclick="cerrarConfirmar()">Sí, cerrar caja e iniciar en $0.00</button><button onclick="confirmClose=false;draw()">Cancelar</button></div>
     </div>`:'';
     h=`<h2>Caja abierta (turno actual)</h2>
       ${warn}
@@ -604,17 +758,17 @@ function draw(){
       <p class="tot">${M(d.total)}</p>
       <p>${d.ok.length} ventas válidas, ${d.all.length-d.ok.length} anuladas</p>
       ${Object.entries(d.pg).map(([k,v])=>`<div class="row"><span>${E(k)}</span><b>${M(v)}</b></div>`).join('')}
-      <p style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="go" onclick="pedirCierre()" ${d.all.length?'':'disabled'}>Cerrar día e iniciar caja en $0.00</button>
-        <button onclick="descargarCajaCsv(null)" ${d.all.length?'':'disabled'}>Descargar CSV</button>
+      <div class="btn-row" style="margin:12px 0">
+        <button class="go" onclick="pedirCierre()" ${d.all.length?'':'disabled'}>Cerrar día e iniciar en $0.00</button>
+        <button onclick="descargarCajaCsv(null)" ${d.all.length?'':'disabled'}>${ic('download')}Descargar CSV</button>
         <button onclick="copiarCajaCsv(null)" ${d.all.length?'':'disabled'}>Copiar CSV</button>
-      </p>
+      </div>
       <h2>Productos vendidos en esta caja</h2>
       ${Object.entries(d.p).map(([k,v])=>`<div class="row"><span>${v[0]} × ${E(k)}</span><span>${M(v[1])}</span></div>`).join('')||'<p class="mu">La caja actual está en $0.00. Aún no hay ventas.</p>'}
       <h2>Pedidos de la caja abierta</h2>
       ${table(d.all)}
       <h2>Cajas cerradas</h2>
-      ${db.closes.length?`<p><button onclick="downloadCsv('frictus_cajas_cerradas.csv',closesSummaryCsv())">Descargar resumen de todas (CSV)</button></p>`:''}
+      ${db.closes.length?`<p><button onclick="downloadCsv('frictus_cajas_cerradas.csv',closesSummaryCsv())">${ic('download')}Descargar resumen de todas (CSV)</button></p>`:''}
       ${db.closes.map(c=>{
         const isOpen=viewCloseId===c.id;
         const cd=cajaData(c.id);
@@ -623,11 +777,11 @@ function draw(){
             <span><strong>Caja #${c.id}</strong> · ${E(c.fecha)}<br><small>Cerrada ${when(c.t)} por ${E(c.by)}</small></span>
             <span><b>${c.n} ventas, ${M(c.total)}</b></span>
           </div>
-          <p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap">
+          <div class="btn-row" style="margin-top:8px">
             <button onclick="viewCloseId=${isOpen?'null':c.id};draw()">${isOpen?'Ocultar pedidos':'Ver pedidos'}</button>
-            <button onclick="descargarCajaCsv(${c.id})">Descargar CSV</button>
+            <button onclick="descargarCajaCsv(${c.id})">${ic('download')}Descargar CSV</button>
             <button onclick="copiarCajaCsv(${c.id})">Copiar CSV</button>
-          </p>
+          </div>
           ${isOpen?`<div style="margin-top:8px">${cd.all.length?table(cd.all):'<p class="mu">Este cierre no tiene pedidos detallados vinculados.</p>'}</div>`:''}
         </div>`;
       }).join('')||'<p class="mu">Sin cierres todavía.</p>'}
@@ -635,7 +789,7 @@ function draw(){
   }
 
   if(view==='menu'&&isAdmin()){
-    h=`<h2>Menú</h2>${db.menu.map(x=>`<div class="row"><span>${E(x.cat)}: ${E(x.name)}</span><span><input type="number" step="0.05" style="width:95px" aria-label="Precio" value="${(x.price/100).toFixed(2)}" onchange="price(${x.id},this.value)"> <button onclick="del(${x.id})">Quitar</button></span></div>`).join('')}<div class="f">${field('mn','Producto')}${field('mc','Categoría')}${field('mp','Precio','number')}<button class="go" onclick="item()">Agregar producto</button></div>`;
+    h=`<h2>Menú</h2>${db.menu.map(x=>`<div class="row"><span>${E(x.cat)}: ${E(x.name)}</span><span class="btn-row"><input type="number" step="0.05" style="width:95px" aria-label="Precio" value="${(x.price/100).toFixed(2)}" onchange="price(${x.id},this.value)"><button class="ico-btn" aria-label="Quitar ${E(x.name)}" onclick="del(${x.id})">${ic('trash')}</button></span></div>`).join('')}<div class="f">${field('mn','Producto')}${field('mc','Categoría')}${field('mp','Precio','number')}<button class="go" onclick="item()">${ic('plus')}Agregar producto</button></div>`;
   }
 
   if(view==='aj'&&isAdmin()){
@@ -652,36 +806,42 @@ function draw(){
       <div class="card">
         <p style="margin-top:0"><b>Android (Chrome):</b> toca el botón de abajo o el menú ⋮ → <i>Instalar app</i>.</p>
         <p><b>iPhone (Safari):</b> toca el botón <i>Compartir</i> → <i>Agregar a pantalla de inicio</i>.</p>
-        <button class="go" onclick="promptInstall()">Instalar app Frictus</button>
+        <button class="go" onclick="promptInstall()">${ic('smartphone')}Instalar app Frictus</button>
       </div>
       <h2>Equipo y accesos</h2>
       <p class="mu">Para agregar un cajero, dile que abra la app en su dispositivo y cree una cuenta en “Crear cuenta”. Luego actívala aquí.</p>
-      ${profiles.map(p=>`<div class="row"><span><strong>${E(p.display_name)}</strong><br><small>${E(p.email)}</small> <span class="badge ${p.active?'on':''}">${p.active?'Activo':'Pendiente'}</span></span><span><select aria-label="Rol" onchange="setRole('${p.id}',this.value)"><option value="cashier" ${p.role==='cashier'?'selected':''}>Cajero</option><option value="admin" ${p.role==='admin'?'selected':''}>Admin</option></select> <button onclick="toggleActive('${p.id}',${!p.active})">${p.active?'Desactivar':'Activar'}</button></span></div>`).join('')}
+      ${profiles.map(p=>`<div class="row"><span><strong>${E(p.display_name)}</strong><br><small>${E(p.email)}</small> <span class="badge ${p.active?'on':''}">${p.active?'Activo':'Pendiente'}</span></span><span class="btn-row"><select aria-label="Rol" onchange="setRole('${p.id}',this.value)"><option value="cashier" ${p.role==='cashier'?'selected':''}>Cajero</option><option value="admin" ${p.role==='admin'?'selected':''}>Admin</option></select><button onclick="toggleActive('${p.id}',${!p.active})">${p.active?'Desactivar':'Activar'}</button></span></div>`).join('')}
       <h2>Respaldo</h2>
       <textarea id="bk" rows="4" style="width:100%" aria-label="Respaldo"></textarea>
-      <p><button onclick="copy(JSON.stringify(db))">Copiar respaldo JSON</button></p>`;
+      <p><button onclick="copy(JSON.stringify(db))">${ic('download')}Copiar respaldo JSON</button></p>`;
   }
+
+  const cartBar=(view==='orden'&&totalCartItems>0&&!opc)?`<div class="cart-bar" role="region" aria-label="Resumen de orden actual">
+    <div class="cart-bar-info">${ic('cart')}<span>${totalCartItems} ${totalCartItems===1?'producto':'productos'} · <span id="cb-total">${M(cartTotal)}</span></span></div>
+    <button class="cb-btn" onclick="scrollToOrder()">Ver orden ${ic('arrowDown')}</button>
+  </div>`:'';
 
   a.innerHTML=`<header>
     <div class="brand"><img src="./icon-192.png" alt="Frictus"><h1>FRICTUS</h1></div>
     <nav class="desk-nav" aria-label="Navegación principal">
-      ${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}${t[0]==='cocina'&&pendCount?`<span class="pill-ct">${pendCount}</span>`:''}</button>`).join('')}
+      ${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${ic(t[2])}${t[1]}${t[0]==='cocina'&&pendCount?`<span class="pill-ct">${pendCount}</span>`:''}</button>`).join('')}
     </nav>
-    ${installPrompt?`<button class="go" onclick="promptInstall()">Instalar</button>`:''}
-    <button onclick="out()">Salir</button>
+    ${installPrompt?`<button class="go" onclick="promptInstall()">${ic('smartphone')}Instalar</button>`:''}
+    <button onclick="out()" aria-label="Salir">${ic('logout')}Salir</button>
   </header>
   <main>
     <p id="msg" role="status">${E(msg)}</p>
-    ${pend?`<div class="card f"><input id="why" placeholder="Motivo para anular la orden #${pend}"><button class="go" onclick="doVoid()">Anular orden</button><button onclick="pend=0;draw()">Conservar orden</button></div>`:''}
+    ${pend?`<div class="card f"><input id="why" placeholder="Motivo para anular la orden #${pend}"><div class="btn-row"><button class="go" onclick="doVoid()">Anular orden</button><button onclick="pend=0;draw()">Conservar orden</button></div></div>`:''}
     ${ticket?receipt(ticket):''}
     ${h}
   </main>
+  ${cartBar}
   <nav class="bottom-nav" aria-label="Navegación móvil">
-    ${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')"><span class="ico">${t[2]}</span><span>${t[1]}${t[0]==='cocina'&&pendCount?` (${pendCount})`:''}</span></button>`).join('')}
+    ${tabs.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${ic(t[2])}<span>${t[1]}</span>${t[0]==='cocina'&&pendCount?`<span class="nav-dot">${pendCount}</span>`:''}</button>`).join('')}
   </nav>`;
 }
 
-addEventListener('keydown',e=>{if(e.key==='Enter'&&!session&&!loading)authSubmit()});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!session&&!loading)authSubmit();if(e.key==='Escape'&&opc){opc=0;draw()}});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;draw()});
 addEventListener('appinstalled',()=>{installPrompt=null;say('App Frictus instalada.');draw()});
 

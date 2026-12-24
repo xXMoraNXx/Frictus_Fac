@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frictus-shell-v1';
+const CACHE_NAME = 'frictus-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -28,10 +28,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Nunca cachear datos en vivo de Supabase
   if (url.hostname.includes('supabase.co')) return;
 
-  // Network-first para HTML para recibir siempre la última versión de Vercel
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)
@@ -45,7 +43,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first para íconos, logo y manifest
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {
